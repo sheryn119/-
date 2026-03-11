@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Isometric Grid Animation</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+}
+canvas {
+    border-radius: 20px;
+    max-width: 100vmin;
+    max-height: 100vmin;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const W = 1160;
+canvas.width = W;
+canvas.height = W;
+
+const N = 15;
+const CELL = 46;
+const CX = W / 2;
+const CY = W / 2;
+const CA = Math.cos(Math.PI / 6);
+const SA = 0.5;
+const CYCLE = 4200;
+
+const LINE_COL = '#fff';
+const LINE_W = 1.6;
+
+function iso(x, y, z) {
+    return [
+        CX + (x - y) * CA * CELL,
+        CY + (x + y) * SA * CELL - z * CELL
+    ];
+}
+
+function smoothstep(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+let _s = 54321;
+function rng() {
+    _s = (_s * 16807) % 2147483647;
+    return (_s - 1) / 2147483646;
+}
+
+const stars = [];
+for (let i = 0; i < 380; i++) {
+    stars.push({
+        x: rng() * W,
+        y: rng() * W,
+        r: rng() * 3.2 + 0.8,
+        a: rng() * 0.5 + 0.5
+    });
+}
+
+const maxDist = Math.sqrt(2) * (N - 1);
+const cells = [];
+const fH = new Float32Array(N * N);
+
+for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+        const base = Math.sqrt(i * i + j * j) / maxDist;
+        cells.push({
+            s: 'f', i, j,
+            nd: clamp(base + (rng() - 0.5) * 0.36, 0, 1.12)
+        });
+    }
+}
+for (let j = 0; j < N; j++) {
+    for (let k = 0; k < N; k++) {
+        const base = Math.sqrt(j * j + k * k) / maxDist;
+        cells.push({
+            s: 'l', j, k,
+            nd: k === 0 ? 10 : clamp(base + (rng() - 0.5) * 0.36, 0, 1.12)
+        });
+    }
+}
+for (let i = 0; i < N; i++) {
+    for (let k = 0; k < N; k++) {
+        const base = Math.sqrt(i * i + k * k) / maxDist;
+        cells.push({
+            s: 'r', i, k,
+            nd: (k === 0 || i === 0) ? 10 : clamp(base + (rng() - 0.5) * 0.36, 0, 1.12)
+        });
+    }
+}
+
+function getHeight(nd, phase) {
+    const riseStart = nd * 0.72;
+    const riseEnd = riseStart + 0.13;
+    if (phase <= riseStart) return 0;
+    if (phase >= riseEnd) return 1.0;
+    return smoothstep((phase - riseStart) / (riseEnd - riseStart));
+}
+
+function drawStars() {
+    for (const s of stars) {
+        ctx.globalAlpha = s.a;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, 6.2832);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+}
+
+function ln(ax, ay, bx, by) {
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+}
+
+function fillFace(v, a, b, c, d) {
+    ctx.beginPath();
+    ctx.moveTo(...v[a]); ctx.lineTo(...v[b]); ctx.lineTo(...v[c]); ctx.lineTo(...v[d]);
+    ctx.closePath(); ctx.fill();
+}
+
+function drawBox(x1, y1, z1, x2, y2, z2) {
+    const v = [
+        iso(x1, y1, z1), iso(x2, y1, z1), iso(x2, y2, z1), iso(x1, y2, z1),
+        iso(x1, y1, z2), iso(x2, y1, z2), iso(x2, y2, z2), iso(x1, y2, z2),
+    ];
+    ctx.fillStyle = '#000';
+    fillFace(v, 4, 5, 6, 7);
+    fillFace(v, 0, 3, 7, 4);
+    fillFace(v, 0, 1, 5, 4);
+
+    ctx.strokeStyle = LINE_COL;
+    ctx.lineWidth = LINE_W;
+    const E = [[0,1],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[3,7]];
+    for (const [a, b] of E) {
+        ctx.beginPath();
+        ctx.moveTo(...v[a]); ctx.lineTo(...v[b]);
+        ctx.stroke();
+    }
+}
+
+function drawFlat(c) {
+    if (c.s === 'l' && c.k === 0 && fH[c.j] > 0.01) return;
+    if (c.s === 'r' && c.k === 0 && fH[c.i * N] > 0.01) return;
+    if (c.s === 'r' && c.i === 0) return;
+
+    let vt;
+    if (c.s === 'f') {
+        vt = [iso(c.i,c.j,0), iso(c.i+1,c.j,0), iso(c.i+1,c.j+1,0), iso(c.i,c.j+1,0)];
+    } else if (c.s === 'l') {
+        vt = [iso(0,c.j,c.k), iso(0,c.j+1,c.k), iso(0,c.j+1,c.k+1), iso(0,c.j,c.k+1)];
+    } else {
+        vt = [iso(c.i,0,c.k), iso(c.i+1,0,c.k), iso(c.i+1,0,c.k+1), iso(c.i,0,c.k+1)];
+    }
+    ctx.strokeStyle = LINE_COL;
+    ctx.lineWidth = LINE_W;
+    for (let i = 0; i < 4; i++) {
+        ln(vt[i][0], vt[i][1], vt[(i+1)%4][0], vt[(i+1)%4][1]);
+    }
+}
+
+function frame(t) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, W);
+
+    const phase = (t % CYCLE) / CYCLE;
+    const items = [];
+
+    for (const c of cells) {
+        c.h = getHeight(c.nd, phase);
+        if (c.s === 'f') fH[c.i * N + c.j] = c.h;
+
+        let sk;
+        if (c.s === 'f') {
+            sk = c.i + c.j + 1 - c.h * 0.5;
+        } else if (c.s === 'l') {
+            sk = c.h * 0.5 + c.j + 0.5 - c.k - 0.5;
+        } else {
+            sk = c.i + 0.5 + c.h * 0.5 - c.k - 0.5;
+        }
+        items.push({ c, sk });
+    }
+
+    items.sort((a, b) => b.sk - a.sk);
+
+    for (const item of items) {
+        const c = item.c;
+        if (c.h > 0.005) {
+            let bx;
+            if (c.s === 'f') {
+                bx = [c.i, c.j, 0, c.i+1, c.j+1, c.h];
+            } else if (c.s === 'l') {
+                bx = [0, c.j, c.k, c.h, c.j+1, c.k+1];
+            } else {
+                bx = [c.i, 0, c.k, c.i+1, c.h, c.k+1];
+            }
+            drawBox(...bx);
+        } else {
+            drawFlat(c);
+        }
+    }
+
+    drawStars();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.font = '15px monospace';
+    ctx.fillText('II', 22, W - 22);
+    ctx.fillText('GIF', 52, W - 22);
+
+    requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
