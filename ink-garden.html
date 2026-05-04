@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水墨花园 · Ink Garden</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#f4ede4;overflow:hidden;font-family:'PingFang SC','Noto Serif SC',serif;height:100vh}
+canvas#c{display:block;width:100vw;height:100vh}
+video#cam{display:none}
+#pip{position:fixed;bottom:16px;right:16px;width:160px;height:120px;border-radius:12px;border:2px solid rgba(60,50,40,0.15);z-index:10;transform:scaleX(-1);object-fit:cover;box-shadow:0 4px 20px rgba(0,0,0,0.1);display:none}
+#hud{position:fixed;top:14px;left:18px;z-index:10;pointer-events:none}
+#fps{font-size:12px;color:rgba(80,70,60,0.4);font-variant-numeric:tabular-nums}
+#hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);font-size:13px;color:rgba(80,70,60,0.35);z-index:10;pointer-events:none;text-align:center;transition:opacity 1s}
+.start-screen{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f4ede4;transition:opacity .8s}
+.start-screen.hidden{opacity:0;pointer-events:none}
+.start-title{font-size:clamp(42px,8vw,72px);font-weight:900;color:#3a3028;letter-spacing:12px;margin-bottom:4px}
+.start-sub{font-size:15px;color:rgba(80,70,60,0.5);letter-spacing:4px;margin-bottom:40px}
+.start-btn{padding:14px 44px;border:2px solid rgba(60,50,40,0.25);border-radius:40px;background:transparent;color:#4a3e32;font-size:16px;font-family:inherit;font-weight:600;letter-spacing:3px;cursor:pointer;transition:all .3s}
+.start-btn:hover{background:rgba(60,50,40,0.06);border-color:rgba(60,50,40,0.4)}
+.start-deco{font-size:11px;color:rgba(80,70,60,0.25);margin-top:30px;letter-spacing:2px}
+#loading{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:#f4ede4;font-size:15px;color:rgba(80,70,60,0.5);letter-spacing:2px}
+.dbg{position:fixed;top:10px;right:10px;z-index:500;width:240px;background:rgba(20,18,15,0.88);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 12px;font-family:'SF Mono','Fira Code',monospace;font-size:11px;color:#c8c0b0;line-height:1.65;backdrop-filter:blur(8px);pointer-events:auto;user-select:text;transition:opacity .3s}
+.dbg.hidden{opacity:0;pointer-events:none}
+.dbg-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#a09880;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.dbg-title span{font-size:9px;font-weight:400;color:#706858}
+.dbg-row{display:flex;justify-content:space-between;padding:1px 0}
+.dbg-label{color:#807868}
+.dbg-val{font-weight:600;text-align:right}
+.dbg-sep{border-top:1px solid rgba(255,255,255,0.06);margin:4px 0}
+.fps-good{color:#4ade80}.fps-ok{color:#facc15}.fps-bad{color:#f87171}
+.hand-on{color:#4ade80}.hand-off{color:#555}
+.pinch-on{color:#facc15;font-weight:700}
+</style>
+</head>
+<body>
+<div class="start-screen" id="startScreen">
+  <div class="start-title">水墨花园</div>
+  <div class="start-sub">Ink Garden · Interactive</div>
+  <button class="start-btn" id="startBtn">落笔开卷</button>
+  <div class="start-deco">右手捏指 · 锦鲤入池 &nbsp;|&nbsp; 左手捏指 · 蜻蜓点水 &nbsp;|&nbsp; 挥手 · 墨随心动</div>
+</div>
+<div id="loading">正在研墨…</div>
+<canvas id="c"></canvas>
+<video id="cam" playsinline autoplay muted></video>
+<canvas id="pip"></canvas>
+<div id="hud"><span id="fps"></span></div>
+<div id="hint">右手捏合 → 放锦鲤 &nbsp;·&nbsp; 左手捏合 → 引蜻蜓蝴蝶 &nbsp;·&nbsp; 挥手 → 墨迹随动</div>
+<div class="dbg hidden" id="dbgPanel">
+  <div class="dbg-title">DEBUG PANEL <span>按 D 切换 · ?debug=1</span></div>
+  <div class="dbg-row"><span class="dbg-label">FPS</span><span class="dbg-val" id="d_fps">--</span></div>
+  <div class="dbg-row"><span class="dbg-label">帧耗时</span><span class="dbg-val" id="d_ft">-- ms</span></div>
+  <div class="dbg-sep"></div>
+  <div class="dbg-row"><span class="dbg-label">左手</span><span class="dbg-val" id="d_lh">--</span></div>
+  <div class="dbg-row"><span class="dbg-label">左手捏合</span><span class="dbg-val" id="d_lp">--</span></div>
+  <div class="dbg-row"><span class="dbg-label">左手速度</span><span class="dbg-val" id="d_lv">--</span></div>
+  <div class="dbg-row"><span class="dbg-label">右手</span><span class="dbg-val" id="d_rh">--</span></div>
+  <div class="dbg-row"><span class="dbg-label">右手捏合</span><span class="dbg-val" id="d_rp">--</span></div>
+  <div class="dbg-row"><span class="dbg-label">右手速度</span><span class="dbg-val" id="d_rv">--</span></div>
+  <div class="dbg-sep"></div>
+  <div class="dbg-row"><span class="dbg-label">墨粒子</span><span class="dbg-val" id="d_par">0 / 400</span></div>
+  <div class="dbg-row"><span class="dbg-label">锦鲤</span><span class="dbg-val" id="d_koi">0 / 6</span></div>
+  <div class="dbg-row"><span class="dbg-label">虫</span><span class="dbg-val" id="d_ins">0 / 5</span></div>
+  <div class="dbg-row"><span class="dbg-label">涟漪</span><span class="dbg-val" id="d_rip">0 / 25</span></div>
+  <div class="dbg-sep"></div>
+  <div class="dbg-row"><span class="dbg-label">画布</span><span class="dbg-val" id="d_res">--</span></div>
+  <div class="dbg-row"><span class="dbg-label">检测手势</span><span class="dbg-val" id="d_gest">--</span></div>
+</div>
+
+<script type="module">
+/* ===== DEBUG ===== */
+const DBG_ON=new URLSearchParams(window.location.search).has('debug');
+const dbgPanel=document.getElementById('dbgPanel');
+if(DBG_ON)dbgPanel.classList.remove('hidden');
+document.addEventListener('keydown',e=>{if((e.key==='d'||e.key==='D')&&!e.ctrlKey&&!e.metaKey&&e.target===document.body)dbgPanel.classList.toggle('hidden');});
+const D={fps:document.getElementById('d_fps'),ft:document.getElementById('d_ft'),lh:document.getElementById('d_lh'),lp:document.getElementById('d_lp'),lv:document.getElementById('d_lv'),rh:document.getElementById('d_rh'),rp:document.getElementById('d_rp'),rv:document.getElementById('d_rv'),par:document.getElementById('d_par'),koi:document.getElementById('d_koi'),ins:document.getElementById('d_ins'),rip:document.getElementById('d_rip'),res:document.getElementById('d_res'),gest:document.getElementById('d_gest')};
+let dbgFrameStart=0;
+function dbgUpdate(){
+  if(dbgPanel.classList.contains('hidden'))return;
+  const ft=performance.now()-dbgFrameStart;
+  const cls=curFps>=20?'fps-good':curFps>=10?'fps-ok':'fps-bad';
+  D.fps.className='dbg-val '+cls;D.fps.textContent=curFps+' FPS';
+  D.ft.textContent=ft.toFixed(1)+' ms';
+  D.lh.innerHTML=hands.left.vis?'<span class="hand-on">● 检测到</span>':'<span class="hand-off">○ 未检测</span>';
+  D.lp.innerHTML=hands.left.pinch?'<span class="pinch-on">✦ 捏合中</span>':'松开';
+  D.lv.textContent=Math.hypot(hands.left.vx,hands.left.vy).toFixed(1);
+  D.rh.innerHTML=hands.right.vis?'<span class="hand-on">● 检测到</span>':'<span class="hand-off">○ 未检测</span>';
+  D.rp.innerHTML=hands.right.pinch?'<span class="pinch-on">✦ 捏合中</span>':'松开';
+  D.rv.textContent=Math.hypot(hands.right.vx,hands.right.vy).toFixed(1);
+  D.par.textContent=particles.length+' / '+MAX_PARTICLES;
+  D.koi.textContent=koiList.length+' / '+MAX_KOI;
+  D.ins.textContent=insects.length+' / '+MAX_INSECTS;
+  D.rip.textContent=ripples.length+' / '+MAX_RIPPLES;
+  D.res.textContent=W+'×'+H;
+  const gestures=[];
+  if(hands.left.vis){const ls=Math.hypot(hands.left.vx,hands.left.vy);if(hands.left.pinch)gestures.push('左捏');else if(ls>8)gestures.push('左挥');}
+  if(hands.right.vis){const rs=Math.hypot(hands.right.vx,hands.right.vy);if(hands.right.pinch)gestures.push('右捏');else if(rs>8)gestures.push('右挥');}
+  D.gest.textContent=gestures.length?gestures.join(' · '):'无动作';
+}
+
+/* ===== CONSTANTS ===== */
+const PAPER='#f4ede4';
+const INK_R=25,INK_G=25,INK_B=30;
+const CINNABAR=[200,55,40];
+const FADE_ALPHA=0.018;
+const MAX_PARTICLES=400;
+const MAX_KOI=6;
+const MAX_INSECTS=5;
+const MAX_RIPPLES=25;
+const KOI_PALETTES=[
+  {body:'#c83838',tail:'#d44a4a',spot:'#f5e8e0',ink:[200,56,56],name:'朱红'},
+  {body:'#d48a30',tail:'#e09838',spot:'#f5ece0',ink:[212,138,48],name:'橘'},
+  {body:'#c8a828',tail:'#d4b834',spot:'#f5f0e0',ink:[200,168,40],name:'金'},
+  {body:'#2a2a30',tail:'#3a3a40',spot:'#e8e4dc',ink:[42,42,48],name:'墨'},
+];
+const LOTUS_DATA=[
+  {x:.12,y:.72,lr:.065,flower:true,fs:.042,fo:.85},
+  {x:.32,y:.86,lr:.072,flower:false,fs:0,fo:0},
+  {x:.68,y:.76,lr:.058,flower:true,fs:.038,fo:.7},
+  {x:.88,y:.87,lr:.048,flower:true,fs:.03,fo:.5},
+  {x:.50,y:.92,lr:.055,flower:false,fs:0,fo:0},
+];
+
+/* ===== DOM ===== */
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const cam=document.getElementById('cam'),pipEl=document.getElementById('pip'),pipCtx=pipEl.getContext('2d');
+const fpsEl=document.getElementById('fps'),hintEl=document.getElementById('hint');
+let W,H;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;pipEl.width=160;pipEl.height=120;ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);}
+resize();window.addEventListener('resize',resize);
+
+/* ===== STATE ===== */
+const particles=[],koiList=[],insects=[],ripples=[],lotuses=[];
+let absTime=0,frameCount=0,lastFpsTime=0,curFps=0;
+const hands={
+  left:{x:0,y:0,px:0,py:0,vx:0,vy:0,pinch:false,prevPinch:false,vis:false,fingers:[]},
+  right:{x:0,y:0,px:0,py:0,vx:0,vy:0,pinch:false,prevPinch:false,vis:false,fingers:[]}
+};
+let camReady=false,running=false;
+
+/* ===== HELPERS ===== */
+function rand(a,b){return a+Math.random()*(b-a);}
+function randInt(a,b){return Math.floor(rand(a,b+1));}
+function dist(x1,y1,x2,y2){return Math.hypot(x2-x1,y2-y1);}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+/* ===== MEDIAPIPE ===== */
+let HandLandmarker,FilesetResolver,handLM=null;
+async function loadMP(){
+  document.getElementById('loading').style.display='flex';
+  const v=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  ({HandLandmarker,FilesetResolver}=v);
+  const r=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  handLM=await HandLandmarker.createFromOptions(r,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+  document.getElementById('loading').style.display='none';
+}
+async function startCam(){
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  cam.srcObject=stream;await cam.play();
+  pipEl.style.display='block';camReady=true;
+}
+
+/* ===== HAND PROCESSING ===== */
+function processHands(ts){
+  if(!camReady||!handLM)return;
+  const res=handLM.detectForVideo(cam,ts);
+  hands.left.vis=false;hands.right.vis=false;
+  if(!res||!res.landmarks)return;
+  for(let i=0;i<res.landmarks.length;i++){
+    const lm=res.landmarks[i];
+    const hd=res.handednesses[i]?res.handednesses[i][0]:null;
+    const label=hd?hd.categoryName:'Right';
+    const h=label==='Left'?hands.left:hands.right;
+    h.vis=true;h.px=h.x;h.py=h.y;
+    h.x=(1-lm[9].x)*W;h.y=lm[9].y*H;
+    h.vx=h.x-h.px;h.vy=h.y-h.py;
+    h.prevPinch=h.pinch;
+    const pd=Math.hypot(lm[4].x-lm[8].x,lm[4].y-lm[8].y);
+    h.pinch=pd<0.05;
+    h.fingers=[];
+    [4,8,12,16,20].forEach(idx=>{h.fingers.push({x:(1-lm[idx].x)*W,y:lm[idx].y*H});});
+  }
+}
+
+/* ===== INK PARTICLES ===== */
+function spawnInk(x,y,vx,vy,size,opacity,r,g,b){
+  if(particles.length>=MAX_PARTICLES)return;
+  particles.push({x,y,vx:vx+rand(-.5,.5),vy:vy+rand(-.5,.5),size,
+    spiral:rand(-.035,.035),drag:rand(.955,.985),
+    opacity,r,g,b,life:rand(80,200),maxLife:200});
+}
+function spawnInkBurst(x,y,vx,vy,count){
+  const speed=Math.hypot(vx,vy);
+  for(let i=0;i<count&&particles.length<MAX_PARTICLES;i++){
+    const a=Math.atan2(vy,vx)+rand(-.9,.9);
+    const sp=rand(.3,1.8)+speed*.25;
+    const sz=rand(1.5,5)/(1+speed*.02);
+    const isRed=Math.random()<.005;
+    const cr=isRed?CINNABAR[0]:INK_R,cg=isRed?CINNABAR[1]:INK_G,cb=isRed?CINNABAR[2]:INK_B;
+    spawnInk(x+rand(-2,2),y+rand(-2,2),Math.cos(a)*sp+vx*.2,Math.sin(a)*sp+vy*.2,sz,rand(.25,.65),cr,cg,cb);
+  }
+}
+function updateParticles(){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    const sp=Math.hypot(p.vx,p.vy);
+    if(sp>.05){const nx=-p.vy/sp,ny=p.vx/sp;p.vx+=nx*p.spiral;p.vy+=ny*p.spiral;}
+    p.vx*=p.drag;p.vy*=p.drag;p.x+=p.vx;p.y+=p.vy;p.life--;
+    if(p.life<=0||p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)particles.splice(i,1);
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    const a=Math.max(0,(p.life/p.maxLife)*p.opacity);
+    if(a<.01)continue;
+    ctx.globalAlpha=a;ctx.fillStyle=`rgb(${p.r},${p.g},${p.b})`;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.size*(p.life/p.maxLife*.5+.5),0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+/* ===== KOI FISH ===== */
+function spawnKoi(x,y){
+  if(koiList.length>=MAX_KOI)return;
+  const pal=KOI_PALETTES[randInt(0,3)];
+  const size=rand(55,80);
+  const patterns=[];
+  const pc=randInt(2,5);
+  for(let i=0;i<pc;i++)patterns.push({x:rand(-.3,.2),y:rand(-.08,.08),r:rand(.04,.1),a:rand(0,Math.PI)});
+  koiList.push({x,y,vx:rand(-1,1),vy:rand(-.5,.5),angle:rand(0,Math.PI*2),
+    size,pal,patterns,tailPhase:rand(0,Math.PI*2),
+    targetX:rand(W*.1,W*.9),targetY:rand(H*.35,H*.9),
+    scared:0,age:0,scale:0,spawnX:x,spawnY:y});
+  for(let i=0;i<20;i++)spawnInk(x+rand(-15,15),y+rand(-15,15),rand(-2,2),rand(-2,2),rand(2,5),rand(.2,.5),pal.ink[0],pal.ink[1],pal.ink[2]);
+}
+function updateKoi(f,dt){
+  f.age+=dt;f.scale=Math.min(1,f.age/600);
+  f.tailPhase+=dt*.007*(1+Math.hypot(f.vx,f.vy)*.3);
+  for(const hk of[hands.left,hands.right]){
+    if(!hk.vis)continue;
+    const d=dist(f.x,f.y,hk.x,hk.y),hs=Math.hypot(hk.vx,hk.vy);
+    if(d<180&&hs>2){const a=Math.atan2(f.y-hk.y,f.x-hk.x);f.vx+=Math.cos(a)*1.8;f.vy+=Math.sin(a)*1.8;f.scared=40;}
+  }
+  if(dist(f.x,f.y,f.targetX,f.targetY)<40||Math.random()<.004){f.targetX=rand(W*.08,W*.92);f.targetY=rand(H*.3,H*.92);}
+  const ta=Math.atan2(f.targetY-f.y,f.targetX-f.x);
+  let ad=ta-f.angle;while(ad>Math.PI)ad-=Math.PI*2;while(ad<-Math.PI)ad+=Math.PI*2;
+  f.angle+=ad*(f.scared>0?.06:.025);
+  const bs=f.scared>0?1.5:.6;
+  f.vx+=Math.cos(f.angle)*bs*.08;f.vy+=Math.sin(f.angle)*bs*.08;
+  f.vx*=.965;f.vy*=.965;f.x+=f.vx;f.y+=f.vy;
+  if(f.scared>0)f.scared--;
+  if(f.x<25)f.vx+=.4;if(f.x>W-25)f.vx-=.4;if(f.y<H*.2)f.vy+=.4;if(f.y>H-25)f.vy-=.4;
+  if(Math.random()<.015)ripples.push({x:f.x,y:f.y,r:0,maxR:rand(12,25),sp:.6});
+  if(Math.random()<.06){const bx=f.x-Math.cos(f.angle)*f.size*.4,by=f.y-Math.sin(f.angle)*f.size*.4;spawnInk(bx,by,-f.vx*.15,-f.vy*.15,rand(1,3),rand(.06,.15),f.pal.ink[0],f.pal.ink[1],f.pal.ink[2]);}
+}
+function drawKoi(f){
+  const s=f.size*f.scale;if(s<2)return;
+  const tw=Math.sin(f.tailPhase)*s*.15;
+  ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+  ctx.globalAlpha=.55*f.scale;ctx.fillStyle=f.pal.tail;
+  ctx.beginPath();ctx.moveTo(-s*.38,0);
+  ctx.quadraticCurveTo(-s*.52,tw-s*.1,-s*.62,tw-s*.07);
+  ctx.quadraticCurveTo(-s*.5,tw,-s*.62,tw+s*.07);
+  ctx.quadraticCurveTo(-s*.52,tw+s*.1,-s*.38,0);ctx.fill();
+  ctx.globalAlpha=.72*f.scale;ctx.fillStyle=f.pal.body;
+  ctx.beginPath();ctx.ellipse(0,0,s*.42,s*.14,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=.2*f.scale;ctx.fillStyle=PAPER;
+  ctx.beginPath();ctx.ellipse(s*.02,s*.03,s*.32,s*.055,0,0,Math.PI);ctx.fill();
+  ctx.globalAlpha=.35*f.scale;ctx.fillStyle=f.pal.body;
+  ctx.beginPath();ctx.moveTo(s*.08,-s*.13);ctx.quadraticCurveTo(-.02,-s*.22,-s*.08,-s*.14);ctx.lineTo(s*.08,-s*.13);ctx.fill();
+  ctx.beginPath();ctx.moveTo(s*.12,s*.09);ctx.quadraticCurveTo(s*.17,s*.19,s*.05,s*.16);ctx.fill();
+  if(f.patterns.length){ctx.globalAlpha=.3*f.scale;ctx.fillStyle=f.pal.spot;for(const pt of f.patterns){ctx.beginPath();ctx.ellipse(pt.x*s,pt.y*s,pt.r*s,pt.r*s*.65,pt.a,0,Math.PI*2);ctx.fill();}}
+  ctx.globalAlpha=.85*f.scale;ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(s*.3,-s*.04,s*.022,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s*.305,-s*.045,s*.008,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+/* ===== INSECTS ===== */
+function spawnInsect(x,y){
+  if(insects.length>=MAX_INSECTS)return;
+  const type=Math.random()<.5?'dragonfly':'butterfly';
+  insects.push({x,y,vx:rand(-1,1),vy:rand(-2,-.5),type,size:rand(18,28),
+    angle:rand(0,Math.PI*2),wingPhase:rand(0,Math.PI*2),
+    flying:true,restTimer:0,landTarget:null,age:0,scale:0});
+  for(let i=0;i<12;i++)spawnInk(x+rand(-8,8),y+rand(-8,8),rand(-1.5,1.5),rand(-2,0),rand(1,3),rand(.15,.4),INK_R,INK_G,INK_B);
+}
+function updateInsect(bug,dt){
+  bug.age+=dt;bug.scale=Math.min(1,bug.age/400);
+  bug.wingPhase+=dt*(bug.flying?.025:.006);
+  if(bug.flying){
+    for(const hk of[hands.left,hands.right]){
+      if(!hk.vis)continue;
+      const d=dist(bug.x,bug.y,hk.x,hk.y),hs=Math.hypot(hk.vx,hk.vy);
+      if(d<130&&hs>1){const a=Math.atan2(bug.y-hk.y,bug.x-hk.x);bug.vx+=Math.cos(a)*2.5;bug.vy+=Math.sin(a)*2.5;bug.landTarget=null;bug.restTimer=2000;}
+    }
+    bug.vx+=rand(-.25,.25);bug.vy+=rand(-.25,.25);
+    if(bug.restTimer<=0&&!bug.landTarget&&Math.random()<.008&&lotuses.length){
+      const fl=lotuses.filter(l=>l.flower);
+      if(fl.length)bug.landTarget=fl[Math.floor(Math.random()*fl.length)];
+      else bug.landTarget=lotuses[Math.floor(Math.random()*lotuses.length)];
+    }
+    if(bug.landTarget){
+      const tx=bug.landTarget.cx,ty=bug.landTarget.cy-bug.landTarget.leafR*.6;
+      const d=dist(bug.x,bug.y,tx,ty);
+      if(d<8){bug.flying=false;bug.x=tx;bug.y=ty;bug.restTimer=rand(3000,7000);}
+      else{const a=Math.atan2(ty-bug.y,tx-bug.x);bug.vx+=Math.cos(a)*.12;bug.vy+=Math.sin(a)*.12;}
+    }
+    bug.vx*=.97;bug.vy*=.97;bug.x+=bug.vx;bug.y+=bug.vy;
+    bug.angle=Math.atan2(bug.vy,bug.vx);
+    if(bug.x<15)bug.vx+=.8;if(bug.x>W-15)bug.vx-=.8;if(bug.y<15)bug.vy+=.8;if(bug.y>H-15)bug.vy-=.8;
+    if(bug.restTimer>0)bug.restTimer-=dt;
+  }else{
+    bug.restTimer-=dt;
+    for(const hk of[hands.left,hands.right]){
+      if(!hk.vis)continue;
+      if(dist(bug.x,bug.y,hk.x,hk.y)<100&&Math.hypot(hk.vx,hk.vy)>1){bug.flying=true;bug.landTarget=null;bug.vy=-2;bug.vx=rand(-2,2);break;}
+    }
+    if(bug.restTimer<=0){bug.flying=true;bug.landTarget=null;bug.vy=-1.5;bug.vx=rand(-1,1);}
+  }
+}
+function drawDragonfly(b){
+  const s=b.size*b.scale;if(s<2)return;
+  const wo=b.flying?Math.abs(Math.sin(b.wingPhase)):0.3;
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);
+  ctx.globalAlpha=.12*b.scale;ctx.fillStyle='#4a4a5a';
+  for(const m of[-1,1]){
+    ctx.beginPath();ctx.ellipse(-s*.08,m*s*.28*wo,s*.38,s*.07,m*-.3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(-s*.12,m*s*.2*wo,s*.26,s*.055,m*-.2,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=.55*b.scale;ctx.fillStyle='#2a2a30';
+  ctx.beginPath();ctx.arc(s*.14,0,s*.055,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,0,s*.09,s*.045,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-s*.07,s*.01);ctx.lineTo(-s*.5,0);ctx.lineTo(-s*.07,-s*.01);ctx.fill();
+  ctx.globalAlpha=.75*b.scale;ctx.fillStyle='#1a1a1a';
+  ctx.beginPath();ctx.arc(s*.17,-s*.028,s*.025,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(s*.17,s*.028,s*.025,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawButterfly(b){
+  const s=b.size*b.scale;if(s<2)return;
+  const wo=b.flying?.3+Math.abs(Math.sin(b.wingPhase))*.65:.45;
+  const uw=s*.42*wo;
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);
+  ctx.globalAlpha=.2*b.scale;ctx.fillStyle='#4a3a3a';
+  for(const m of[-1,1]){
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(s*.22,m*uw*1.1,s*.06,m*uw*1.3);ctx.quadraticCurveTo(-s*.12,m*uw*.8,0,0);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-s*.04,0);ctx.quadraticCurveTo(s*.06,m*uw*.7,-s*.08,m*uw*.85);ctx.quadraticCurveTo(-s*.18,m*uw*.5,-s*.04,0);ctx.fill();
+  }
+  ctx.globalAlpha=.06*b.scale;ctx.fillStyle=CINNABAR[0]>100?`rgb(${CINNABAR[0]},${CINNABAR[1]},${CINNABAR[2]})`:'#5a3030';
+  for(const m of[-1,1]){ctx.beginPath();ctx.arc(s*.05,m*uw*.6,s*.06,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=.55*b.scale;ctx.fillStyle='#2a2a30';
+  ctx.beginPath();ctx.ellipse(0,0,s*.13,s*.03,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=.35*b.scale;ctx.strokeStyle='#2a2a30';ctx.lineWidth=.7;
+  for(const m of[-1,1]){ctx.beginPath();ctx.moveTo(s*.1,0);ctx.quadraticCurveTo(s*.22,m*s*.14,s*.18,m*s*.22);ctx.stroke();}
+  ctx.restore();
+}
+function drawInsect(b){b.type==='dragonfly'?drawDragonfly(b):drawButterfly(b);}
+
+/* ===== LOTUS ===== */
+function initLotuses(){
+  lotuses.length=0;
+  for(const d of LOTUS_DATA){
+    const cx=d.x*W,cy=d.y*H,lr=d.lr*W;
+    lotuses.push({cx,cy,leafR:lr,flower:d.flower,flowerSize:d.fs*W,flowerOpen:d.fo,
+      sway:0,swayV:0,leafAngle:rand(0,Math.PI*2),notchAngle:rand(0,Math.PI*2)});
+  }
+}
+function updateLotuses(dt){
+  for(const l of lotuses){
+    let force=0;
+    for(const hk of[hands.left,hands.right]){
+      if(!hk.vis)continue;
+      const d=dist(l.cx,l.cy,hk.x,hk.y),hs=Math.hypot(hk.vx,hk.vy);
+      if(d<l.leafR*3+60&&hs>1)force+=(l.leafR*3+60-d)/(l.leafR*3+60)*hs*.003*(hk.x>l.cx?1:-1);
+    }
+    for(const f of koiList){
+      const d=dist(l.cx,l.cy,f.x,f.y);
+      if(d<l.leafR*2)force+=rand(-.001,.001);
+    }
+    l.swayV+=force;l.swayV+=-l.sway*.0008;l.swayV*=.97;l.sway+=l.swayV;
+  }
+}
+function drawLotusLeaf(l){
+  ctx.save();ctx.translate(l.cx,l.cy);ctx.rotate(l.sway*.08);
+  ctx.globalAlpha=.3;ctx.fillStyle='#2a4a2a';
+  ctx.beginPath();ctx.arc(0,0,l.leafR,l.notchAngle+.12,l.notchAngle+Math.PI*2-.12);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  ctx.globalAlpha=.12;ctx.strokeStyle='#1a3a1a';ctx.lineWidth=.6;
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+l.notchAngle+.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*l.leafR*.88,Math.sin(a)*l.leafR*.88);ctx.stroke();}
+  ctx.globalAlpha=.25;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(l.leafR*.22,-l.leafR*.15,3,2,.4,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawLotusFlower(l){
+  if(!l.flower)return;
+  const s=l.flowerSize,op=l.flowerOpen;
+  ctx.save();ctx.translate(l.cx,l.cy-l.leafR*.5);ctx.rotate(l.sway*.06);
+  ctx.globalAlpha=.08;ctx.strokeStyle='#3a5a3a';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,l.leafR*.5);ctx.quadraticCurveTo(2,l.leafR*.2,0,0);ctx.stroke();
+  const petals=7;
+  for(let i=0;i<petals;i++){
+    const a=(i/petals)*Math.PI*1.2-Math.PI*.6;
+    const spread=op*.55;
+    ctx.save();ctx.rotate(a*spread);
+    ctx.globalAlpha=.28;
+    const h=340+i*2,light=78+i*2;
+    ctx.fillStyle=`hsl(${h},45%,${light}%)`;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(s*.35,-s*.85,0,-s);ctx.quadraticCurveTo(-s*.35,-s*.85,0,0);ctx.fill();
+    ctx.globalAlpha=.12;ctx.strokeStyle=`hsl(${h},30%,65%)`;ctx.lineWidth=.6;ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha=.4;ctx.fillStyle='#d4c878';ctx.beginPath();ctx.arc(0,-s*.08,s*.1,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+/* ===== RIPPLES ===== */
+function updateRipples(dt){
+  for(let i=ripples.length-1;i>=0;i--){ripples[i].r+=ripples[i].sp;if(ripples[i].r>=ripples[i].maxR)ripples.splice(i,1);}
+}
+function drawRipples(){
+  ctx.strokeStyle='rgba(60,55,45,0.08)';ctx.lineWidth=.8;
+  for(const r of ripples){const a=1-r.r/r.maxR;ctx.globalAlpha=a*.12;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.stroke();}
+  ctx.globalAlpha=1;
+}
+
+/* ===== SCENE ===== */
+function drawMountains(){
+  ctx.globalAlpha=.045;ctx.fillStyle='#5a5a52';
+  ctx.beginPath();ctx.moveTo(0,H*.22);ctx.quadraticCurveTo(W*.12,H*.06,W*.28,H*.2);ctx.lineTo(0,H*.22);ctx.fill();
+  ctx.beginPath();ctx.moveTo(W*.15,H*.22);ctx.quadraticCurveTo(W*.38,H*.03,W*.58,H*.18);ctx.lineTo(W*.15,H*.22);ctx.fill();
+  ctx.beginPath();ctx.moveTo(W*.5,H*.22);ctx.quadraticCurveTo(W*.72,H*.08,W*.92,H*.2);ctx.lineTo(W*.5,H*.22);ctx.fill();
+  ctx.globalAlpha=.025;
+  ctx.beginPath();ctx.moveTo(W*.3,H*.24);ctx.quadraticCurveTo(W*.55,H*.1,W*.8,H*.22);ctx.lineTo(W*.3,H*.24);ctx.fill();
+  ctx.globalAlpha=1;
+}
+function drawWater(){
+  ctx.globalAlpha=.025;ctx.strokeStyle='#8a8a78';ctx.lineWidth=.4;
+  for(let y=H*.28;y<H;y+=28){
+    ctx.beginPath();
+    for(let x=0;x<W;x+=6){const yy=y+Math.sin(x*.018+absTime*.0008+y*.008)*2.5;x===0?ctx.moveTo(x,yy):ctx.lineTo(x,yy);}
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+}
+
+/* ===== HAND INK INTERACTION ===== */
+function processHandInk(){
+  for(const hk of[hands.left,hands.right]){
+    if(!hk.vis)continue;
+    const speed=Math.hypot(hk.vx,hk.vy);
+    if(speed<1)continue;
+    for(const ft of hk.fingers){
+      const count=Math.min(3,Math.floor(speed*.15)+1);
+      spawnInkBurst(ft.x,ft.y,hk.vx*.4,hk.vy*.4,count);
+    }
+  }
+}
+function processPinches(){
+  if(hands.right.vis&&hands.right.pinch&&!hands.right.prevPinch){
+    spawnKoi(hands.right.x,hands.right.y);
+  }
+  if(hands.left.vis&&hands.left.pinch&&!hands.left.prevPinch){
+    spawnInsect(hands.left.x,hands.left.y);
+  }
+}
+
+/* ===== PiP ===== */
+function drawPiP(){
+  if(!camReady)return;
+  pipCtx.drawImage(cam,0,0,160,120);
+}
+
+/* ===== MAIN LOOP ===== */
+let prevT=0;
+function loop(ts){
+  if(!running)return;
+  dbgFrameStart=performance.now();
+  const now=performance.now(),dt=prevT?now-prevT:16;prevT=now;absTime+=dt;
+  frameCount++;if(now-lastFpsTime>=1000){curFps=frameCount;frameCount=0;lastFpsTime=now;fpsEl.textContent=curFps+' FPS';}
+
+  processHands(now);
+  processPinches();
+  processHandInk();
+
+  updateParticles();
+  for(const f of koiList)updateKoi(f,dt);
+  for(const b of insects)updateInsect(b,dt);
+  updateLotuses(dt);
+  updateRipples(dt);
+
+  ctx.globalAlpha=FADE_ALPHA;ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+
+  drawMountains();
+  drawWater();
+  drawRipples();
+  for(const l of lotuses)drawLotusLeaf(l);
+  for(const f of koiList)drawKoi(f);
+  drawParticles();
+  for(const l of lotuses)drawLotusFlower(l);
+  for(const b of insects)drawInsect(b);
+
+  drawPiP();
+  dbgUpdate();
+  requestAnimationFrame(loop);
+}
+
+/* ===== INIT ===== */
+document.getElementById('startBtn').addEventListener('click',async()=>{
+  document.getElementById('startScreen').classList.add('hidden');
+  await loadMP();
+  await startCam();
+  initLotuses();
+  running=true;
+  setTimeout(()=>{hintEl.style.opacity='0';},8000);
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

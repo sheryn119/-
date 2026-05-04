@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天机阁 · I Ching Divination</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#08060f;color:#e8e0d0;font-family:'PingFang SC','Noto Serif SC','Georgia',serif;line-height:1.7;min-height:100vh}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a0812}::-webkit-scrollbar-thumb{background:#3a2a18;border-radius:3px}
+a{color:#d4a853;text-decoration:none}
+
+.wrap{max-width:720px;margin:0 auto;padding:0 24px}
+.gold{color:#d4a853}.lgold{color:#f0d080}.dim{color:rgba(212,168,83,.35)}
+.en{display:block;font-size:.55em;color:rgba(212,168,83,.35);font-weight:400;margin-top:2px;font-style:italic;letter-spacing:1px;font-family:'Georgia',serif}
+.en2{font-size:13px;color:rgba(232,224,208,.4);font-style:italic;margin-top:2px;font-family:'Georgia',serif}
+.sep{border:none;border-top:1px solid rgba(212,168,83,.08);margin:40px 0}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:50;background:rgba(8,6,15,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(212,168,83,.06);padding:10px 24px;display:flex;align-items:center;justify-content:space-between}
+nav .logo{font-size:16px;font-weight:800;color:#d4a853;letter-spacing:4px}
+nav .logo .en{display:inline;font-size:11px;margin-left:8px;letter-spacing:1px}
+nav .links{display:flex;gap:14px;font-size:12px}
+nav .links a{padding:5px 12px;border:1px solid rgba(212,168,83,.15);border-radius:6px;transition:all .2s;color:rgba(212,168,83,.5)}
+nav .links a:hover{border-color:rgba(212,168,83,.4);color:#d4a853}
+#fps-nav{font-size:10px;color:rgba(212,168,83,.2);font-variant-numeric:tabular-nums}
+
+/* HERO */
+.hero{text-align:center;padding:80px 0 50px}
+.hero h1{font-size:clamp(48px,9vw,80px);font-weight:900;background:linear-gradient(135deg,#d4a853,#f0d080,#d4a853);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:12px;line-height:1.2}
+.hero h1 .en{-webkit-text-fill-color:rgba(212,168,83,.3);font-size:.22em;letter-spacing:3px;margin-top:8px}
+.hero .sub{font-size:15px;color:rgba(212,168,83,.35);letter-spacing:4px;margin-top:16px}
+.hero .intro{max-width:540px;margin:30px auto 0;font-size:14px;color:rgba(232,224,208,.4);line-height:2}
+
+/* QUESTION */
+.question-sec{padding:40px 0}
+.question-sec h2{font-size:24px;color:#d4a853;letter-spacing:4px;margin-bottom:20px;text-align:center}
+.q-input{width:100%;background:rgba(212,168,83,.04);border:1px solid rgba(212,168,83,.12);border-radius:12px;padding:16px 20px;font-size:16px;color:#e8e0d0;font-family:inherit;resize:vertical;min-height:60px;outline:none;transition:border-color .3s}
+.q-input::placeholder{color:rgba(212,168,83,.2)}
+.q-input:focus{border-color:rgba(212,168,83,.35)}
+.begin-btn{display:block;margin:24px auto 0;padding:14px 50px;border:2px solid rgba(212,168,83,.3);border-radius:40px;background:transparent;color:#d4a853;font-size:16px;font-family:inherit;font-weight:700;letter-spacing:5px;cursor:pointer;transition:all .3s}
+.begin-btn:hover{background:rgba(212,168,83,.08);border-color:rgba(212,168,83,.5)}
+.begin-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* TOSS SECTION */
+.toss-sec{padding:40px 0;display:none}
+.toss-sec h2{font-size:22px;color:#d4a853;letter-spacing:3px;margin-bottom:8px;text-align:center}
+.toss-info{text-align:center;font-size:13px;color:rgba(212,168,83,.3);margin-bottom:30px}
+.toss-grid{display:flex;flex-direction:column;gap:16px}
+.toss-round{background:rgba(212,168,83,.03);border:1px solid rgba(212,168,83,.08);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:16px;opacity:.3;transition:all .4s}
+.toss-round.active{opacity:1;border-color:rgba(212,168,83,.2)}
+.toss-round.done{opacity:.7}
+.round-num{font-size:12px;color:rgba(212,168,83,.4);font-weight:700;min-width:55px;text-align:center;letter-spacing:1px}
+.round-num span{display:block;font-size:10px;color:rgba(212,168,83,.2)}
+.coins{display:flex;gap:10px;flex:1;justify-content:center}
+.coin{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;font-weight:800;font-size:13px;transition:transform .2s;cursor:default}
+.coin-placeholder{background:rgba(212,168,83,.06);border:2px dashed rgba(212,168,83,.1);color:rgba(212,168,83,.15);font-size:11px}
+.coin-yang{background:radial-gradient(circle at 35% 35%,#f0d080,#c49a3c 50%,#8a6a1a);border:2px solid #d4a853;color:#2a1808;box-shadow:0 3px 12px rgba(212,168,83,.25),inset 0 1px 3px rgba(255,255,255,.15)}
+.coin-yin{background:radial-gradient(circle at 35% 35%,#4a3a28,#2a2018 60%,#1a1208);border:2px solid #3a2a18;color:#6a5a3a;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+.coin::after{content:'';position:absolute;width:12px;height:12px;background:#08060f;border:1px solid rgba(212,168,83,.15)}
+.coin-yang::after{border-color:rgba(42,24,8,.3)}
+.round-result{min-width:90px;text-align:center;font-size:13px;font-weight:600}
+.line-yang{color:#d4a853}.line-yin{color:#8a7a5a}.line-change{color:#ff8844;font-weight:800}
+
+@keyframes coinToss{0%{transform:translateY(0) rotateX(0)}25%{transform:translateY(-50px) rotateX(540deg)}55%{transform:translateY(-15px) rotateX(1080deg)}75%{transform:translateY(-5px) rotateX(1440deg)}100%{transform:translateY(0) rotateX(1620deg)}}
+.coin.tossing{animation:coinToss .9s ease-out}
+
+.toss-btn{display:block;margin:24px auto;padding:12px 40px;border:2px solid rgba(212,168,83,.3);border-radius:30px;background:transparent;color:#d4a853;font-size:15px;font-family:inherit;font-weight:700;letter-spacing:4px;cursor:pointer;transition:all .3s}
+.toss-btn:hover{background:rgba(212,168,83,.08);border-color:#d4a853}
+.toss-btn:disabled{opacity:.3;cursor:not-allowed}
+
+.hex-build{display:flex;flex-direction:column;align-items:center;gap:6px;margin:20px auto;width:160px}
+.hex-build-line{width:100%;height:8px;border-radius:2px;transition:all .5s}
+.hex-build-line.empty{background:rgba(212,168,83,.04)}
+.hex-build-line.yang{background:#d4a853}
+.hex-build-line.yin{background:transparent;display:flex;gap:10px}
+.hex-build-line.yin::before,.hex-build-line.yin::after{content:'';flex:1;background:#8a7a5a;border-radius:2px}
+.hex-build-line.yang.changing{background:#f0d080;box-shadow:0 0 8px rgba(240,208,128,.3)}
+.hex-build-line.yin.changing::before,.hex-build-line.yin.changing::after{background:#cc7744;box-shadow:0 0 8px rgba(204,119,68,.3)}
+
+/* RESULTS */
+.result-sec{padding:50px 0 80px;display:none}
+.result-sec h2{font-size:26px;color:#d4a853;letter-spacing:5px;margin-bottom:8px;text-align:center}
+.q-display{text-align:center;font-size:15px;color:rgba(232,224,208,.45);margin:12px 0 36px;font-style:italic;letter-spacing:1px}
+.hex-cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:40px}
+.hex-cards.single{grid-template-columns:1fr;max-width:380px;margin-left:auto;margin-right:auto}
+@media(max-width:600px){.hex-cards{grid-template-columns:1fr}}
+.hex-card{background:rgba(212,168,83,.03);border:1px solid rgba(212,168,83,.1);border-radius:14px;padding:28px 24px;text-align:center}
+.hex-card.primary{border-color:rgba(212,168,83,.2)}
+.hex-card .card-label{font-size:11px;text-transform:uppercase;letter-spacing:3px;color:rgba(212,168,83,.3);margin-bottom:12px}
+.hex-card .hex-sym{font-size:56px;line-height:1;margin-bottom:4px}
+.hex-card .hex-name{font-size:28px;font-weight:900;color:#f0d080;letter-spacing:6px}
+.hex-card .hex-pinyin{font-size:13px;color:rgba(212,168,83,.4);font-style:italic;margin-top:2px}
+.hex-card .hex-en{font-size:14px;color:rgba(232,224,208,.4);font-style:italic;margin-top:4px}
+.hex-card .fortune-badge{display:inline-block;padding:5px 18px;border-radius:20px;font-size:14px;font-weight:700;letter-spacing:2px;margin:14px 0 10px}
+.hex-card .tri-info{font-size:12px;color:rgba(212,168,83,.3);margin-top:8px;letter-spacing:1px}
+
+.hex-lines-visual{display:flex;flex-direction:column;gap:5px;width:120px;margin:14px auto}
+.hl{height:7px;border-radius:2px}
+.hl.y{background:#d4a853}
+.hl.n{display:flex;gap:8px}
+.hl.n::before,.hl.n::after{content:'';flex:1;background:#6a5a3a;border-radius:2px}
+.hl.yc{background:#f0d080;box-shadow:0 0 6px rgba(240,208,128,.3)}
+.hl.nc{display:flex;gap:8px}
+.hl.nc::before,.hl.nc::after{content:'';flex:1;background:#cc7744;border-radius:2px;box-shadow:0 0 6px rgba(204,119,68,.2)}
+
+.arrow-between{display:flex;align-items:center;justify-content:center;font-size:28px;color:rgba(212,168,83,.2)}
+@media(max-width:600px){.arrow-between{transform:rotate(90deg);margin:10px 0}}
+
+.detail-sec{margin-top:40px}
+.detail-block{background:rgba(212,168,83,.02);border:1px solid rgba(212,168,83,.06);border-radius:12px;padding:24px;margin-bottom:20px}
+.detail-block h3{font-size:16px;color:#d4a853;letter-spacing:3px;margin-bottom:12px}
+.detail-block .zh-text{font-size:15px;color:rgba(232,224,208,.7);line-height:2;margin-bottom:6px}
+.detail-block .en-text{font-size:13px;color:rgba(232,224,208,.35);line-height:1.8;font-style:italic}
+.change-lines{margin:30px 0}
+.change-line-item{display:flex;align-items:flex-start;gap:14px;padding:12px 0;border-bottom:1px solid rgba(212,168,83,.04)}
+.change-line-item .line-num{font-size:13px;color:#d4a853;font-weight:700;min-width:50px}
+.change-line-item .line-desc{font-size:13px;color:rgba(232,224,208,.5)}
+.again-btn{display:block;margin:40px auto 0;padding:14px 44px;border:2px solid rgba(212,168,83,.25);border-radius:40px;background:transparent;color:#d4a853;font-size:15px;font-family:inherit;font-weight:700;letter-spacing:4px;cursor:pointer;transition:all .3s}
+.again-btn:hover{background:rgba(212,168,83,.08)}
+
+/* HOW IT WORKS */
+.how-sec{padding:20px 0;margin-bottom:20px}
+.how-sec details{background:rgba(212,168,83,.02);border:1px solid rgba(212,168,83,.06);border-radius:10px;padding:14px 18px}
+.how-sec summary{font-size:14px;color:rgba(212,168,83,.5);cursor:pointer;letter-spacing:2px}
+.how-sec .how-body{margin-top:12px;font-size:13px;color:rgba(232,224,208,.4);line-height:2}
+.how-sec .how-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12px}
+.how-sec .how-body th,.how-sec .how-body td{padding:6px 10px;border:1px solid rgba(212,168,83,.08);text-align:center}
+.how-sec .how-body th{color:#d4a853;background:rgba(212,168,83,.04)}
+
+/* DEBUG */
+.dbg{position:fixed;top:50px;right:10px;z-index:500;width:200px;background:rgba(8,6,15,.92);border:1px solid rgba(212,168,83,.1);border-radius:8px;padding:8px 10px;font-family:'SF Mono','Fira Code',monospace;font-size:10px;color:#a8a088;line-height:1.6;backdrop-filter:blur(6px);transition:opacity .3s}
+.dbg.hidden{opacity:0;pointer-events:none}
+.dbg-t{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#d4a853;margin-bottom:4px}
+.dbg-r{display:flex;justify-content:space-between}.dbg-l{color:#605840}.dbg-v{font-weight:600}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">天机阁 <span class="en" style="display:inline;font-size:11px;margin-left:6px">I Ching Oracle</span></div>
+  <div class="links">
+    <a href="tracking-test.html">Tracking</a>
+    <a href="ink-garden.html">水墨花园</a>
+    <span id="fps-nav"></span>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- HERO -->
+<section class="hero">
+  <h1>天机阁<span class="en">I Ching Divination · 易经占卜</span></h1>
+  <div class="sub">以铜钱问天机 · Cast coins to consult the Oracle</div>
+  <div class="intro">
+    《易经》是中华文明最古老的智慧经典，以六十四卦象映射天地万物之理。三枚铜钱，六次掷出，构成你的卦象。心诚则灵。<br>
+    <span style="color:rgba(232,224,208,.3);font-style:italic">The I Ching (Book of Changes) is the oldest Chinese wisdom classic. Three coins tossed six times reveal your hexagram. Sincerity opens the way.</span>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-sec">
+  <details>
+    <summary>卜卦方法 · How It Works</summary>
+    <div class="how-body">
+      <p>传统三钱法：每次掷三枚铜钱，正面（字）= 阳（3分），反面（花）= 阴（2分），三枚相加得出一爻。</p>
+      <p style="margin-top:4px"><em>Traditional 3-coin method: Toss 3 coins per line. Heads (字) = Yang (3 pts), Tails (花) = Yin (2 pts). Sum determines the line type.</em></p>
+      <table>
+        <tr><th>总和 Sum</th><th>爻类型 Line Type</th><th>本卦 Primary</th><th>变卦 Changed</th></tr>
+        <tr><td>6 (三反 3T)</td><td>老阴 Old Yin ⚏</td><td>⚋ 阴</td><td>⚊ → 阳</td></tr>
+        <tr><td>7 (一正二反 1H2T)</td><td>少阳 Young Yang ⚊</td><td>⚊ 阳</td><td>不变 Same</td></tr>
+        <tr><td>8 (二正一反 2H1T)</td><td>少阴 Young Yin ⚋</td><td>⚋ 阴</td><td>不变 Same</td></tr>
+        <tr><td>9 (三正 3H)</td><td>老阳 Old Yang ⚎</td><td>⚊ 阳</td><td>⚋ → 阴</td></tr>
+      </table>
+      <p>六次掷币（从下到上）构成完整六爻卦象。有变爻时产生"变卦"。</p>
+      <p><em>Six tosses (bottom to top) form the hexagram. Changing lines (6 or 9) create the "Changed Hexagram".</em></p>
+    </div>
+  </details>
+</section>
+
+<!-- QUESTION INPUT -->
+<section class="question-sec" id="questionSec">
+  <h2>心中默念所问之事<span class="en">Focus on Your Question</span></h2>
+  <textarea class="q-input" id="qInput" placeholder="在此输入您的问题（中英文皆可）… / Type your question here…" rows="2"></textarea>
+  <button class="begin-btn" id="beginBtn">焚香起卦 · Begin Divination</button>
+</section>
+
+<hr class="sep" id="tossSep" style="display:none">
+
+<!-- COIN TOSS -->
+<section class="toss-sec" id="tossSec">
+  <h2>掷币成卦<span class="en">Toss the Coins</span></h2>
+  <div class="toss-info">每次掷三枚铜钱，共六次（自下而上） · Toss 3 coins × 6 rounds (bottom to top)</div>
+  <div class="toss-grid" id="tossGrid"></div>
+  <button class="toss-btn" id="tossBtn" disabled>掷币 · Toss</button>
+  <div class="hex-build" id="hexBuild"></div>
+  <button class="begin-btn" id="viewBtn" style="display:none">查看卦象 · View Reading</button>
+</section>
+
+<hr class="sep" id="resultSep" style="display:none">
+
+<!-- RESULTS -->
+<section class="result-sec" id="resultSec">
+  <h2>卦象解读<span class="en">Your Reading</span></h2>
+  <div class="q-display" id="qDisplay"></div>
+  <div id="hexCardsArea"></div>
+  <div class="detail-sec" id="detailArea"></div>
+  <button class="again-btn" id="againBtn">再卜一卦 · Divine Again</button>
+</section>
+
+</div><!-- /wrap -->
+
+<!-- DEBUG -->
+<div class="dbg hidden" id="dbgP">
+  <div class="dbg-t">DEBUG <span style="font-weight:400;color:#605840">D / ?debug=1</span></div>
+  <div class="dbg-r"><span class="dbg-l">Phase</span><span class="dbg-v" id="d_ph">--</span></div>
+  <div class="dbg-r"><span class="dbg-l">Tosses</span><span class="dbg-v" id="d_tc">0/6</span></div>
+  <div class="dbg-r"><span class="dbg-l">Lines</span><span class="dbg-v" id="d_ln">--</span></div>
+  <div class="dbg-r"><span class="dbg-l">Primary</span><span class="dbg-v" id="d_pr">--</span></div>
+  <div class="dbg-r"><span class="dbg-l">Changed</span><span class="dbg-v" id="d_ch">--</span></div>
+  <div class="dbg-r"><span class="dbg-l">Changing</span><span class="dbg-v" id="d_cl">--</span></div>
+</div>
+
+<script>
+/* ===== DEBUG ===== */
+const DBG=new URLSearchParams(location.search).has('debug');
+const dbgP=document.getElementById('dbgP');
+if(DBG)dbgP.classList.remove('hidden');
+document.addEventListener('keydown',e=>{if((e.key==='d'||e.key==='D')&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='INPUT')dbgP.classList.toggle('hidden');});
+
+/* ===== TRIGRAM DATA ===== */
+const TRI_LINES=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+const TRI=[
+  {c:'坤',e:'Earth',s:'☷',n:'地'},{c:'震',e:'Thunder',s:'☳',n:'雷'},
+  {c:'坎',e:'Water',s:'☵',n:'水'},{c:'兑',e:'Lake',s:'☱',n:'泽'},
+  {c:'艮',e:'Mountain',s:'☶',n:'山'},{c:'离',e:'Fire',s:'☲',n:'火'},
+  {c:'巽',e:'Wind',s:'☴',n:'风'},{c:'乾',e:'Heaven',s:'☰',n:'天'},
+];
+/* LOOKUP[lower_bin][upper_bin] → hex number (King Wen) */
+const LOOKUP=[
+[2,16,8,45,23,35,20,12],[24,51,3,17,27,21,42,25],[7,40,29,47,4,64,59,6],
+[19,54,60,58,41,38,61,10],[15,62,39,31,52,56,53,33],[36,55,63,49,22,30,37,13],
+[46,32,48,28,18,50,57,44],[11,34,5,43,26,14,9,1]];
+
+/* ===== 64 HEXAGRAMS ===== */
+/* [num, nameCN, pinyin, nameEN, upperTri, lowerTri, fortuneLevel,
+    judgmentCN, judgmentEN, imageCN, imageEN, descCN, descEN] */
+const RAW=[
+[1,'乾','Qián','The Creative',7,7,5,'元，亨，利，贞。','Supreme success. Perseverance furthers.','天行健，君子以自强不息。','Heaven moves with vigor; the superior person makes himself strong and untiring.','纯阳刚健之象，象征天的创造力。万事亨通，贵人相助，宜积极进取，大展宏图。','Pure yang strength—the creative power of heaven. All things prosper. Noble allies appear. Be bold and ambitious.'],
+[2,'坤','Kūn','The Receptive',0,0,4,'元亨，利牝马之贞。','Supreme success through the perseverance of a mare.','地势坤，君子以厚德载物。','The earth\'s condition is receptive devotion; the superior person carries all things with great virtue.','纯阴柔顺之象，承载万物。以柔克刚，顺势而为。静候时机，厚积薄发。','Pure yin receptivity—carrying all things. Yield to overcome. Wait for the right moment, build strength quietly.'],
+[3,'屯','Zhūn','Difficulty at Beginning',2,1,2,'元亨利贞，勿用有攸往。','Supreme success through perseverance. Do not undertake anything yet.','云雷屯，君子以经纶。','Clouds and thunder: the image of Difficulty. The superior person brings order.','万事开头难，但坚持必有回报。初期阻碍多，需耐心筹备，不可急躁冒进。','Difficult beginnings, but persistence will be rewarded. Many initial obstacles—be patient, prepare carefully.'],
+[4,'蒙','Méng','Youthful Folly',4,2,3,'亨，匪我求童蒙，童蒙求我。','Success. I do not seek the fool; the fool seeks me.','山下出泉，蒙，君子以果行育德。','A spring at the foot of the mountain. The superior person cultivates character through decisive action.','蒙昧初开之象。虚心学习，求教于人。第一次占问有答案，反复则不诚。','The image of youthful ignorance. Learn humbly, seek guidance. The first answer is given; repeated asking shows insincerity.'],
+[5,'需','Xū','Waiting',2,7,4,'有孚，光亨，贞吉，利涉大川。','Sincerity brings brilliant success. Perseverance brings good fortune.','云上于天，需，君子以饮食宴乐。','Clouds rise up to heaven. The superior person eats, drinks, and is joyous.','守正待时，所需必至。前方虽有险阻，耐心等候，好运自来。保持信心。','Wait with sincerity; what you need will come. Despite obstacles ahead, good fortune arrives through patience and faith.'],
+[6,'讼','Sòng','Conflict',7,2,2,'有孚窒惕，中吉，终凶。','Sincerity meets obstruction. Caution brings good fortune; pushing to the end brings misfortune.','天与水违行，讼，君子以作事谋始。','Heaven and water go opposite ways. The superior person carefully considers the beginning of affairs.','争讼之象，宜和不宜争。退一步海阔天空，强争必有损失。寻求调解。','An image of conflict. Better to settle than to fight. Step back and the way opens. Seek mediation.'],
+[7,'师','Shī','The Army',0,2,3,'贞，丈人吉，无咎。','Perseverance. An experienced leader brings good fortune, no blame.','地中有水，师，君子以容民畜众。','Water in the earth. The superior person nourishes the people and gathers supporters.','统率之道在于正义。以德服人，纪律严明。大的行动需要正当理由和得力助手。','Leadership through righteousness. Inspire through virtue, maintain discipline. Major actions need just cause and capable allies.'],
+[8,'比','Bǐ','Holding Together',2,0,4,'吉，原筮元永贞，无咎。','Good fortune. Re-examine whether you have sincerity, constancy, and perseverance.','地上有水，比，先王以建万国亲诸侯。','Water upon the earth. The ancient kings established states and maintained close ties.','亲辅比邻之象。广结善缘，团结协作。但要选择正确的领导者和伙伴。','The image of union and alliance. Build good relationships, work together. Choose your leaders and partners wisely.'],
+[9,'小畜','Xiǎo Chù','Small Taming',6,7,3,'亨，密云不雨，自我西郊。','Success. Dense clouds but no rain from the western region.','风行天上，小畜，君子以懿文德。','Wind blowing across heaven. The superior person refines the outward expression of virtue.','力量尚小，以柔蓄刚。目前不宜大举行动，应积少成多，循序渐进。','Small power restraining the great. Not the time for major action—accumulate gradually, proceed step by step.'],
+[10,'履','Lǚ','Treading',7,3,4,'履虎尾，不咥人，亨。','Treading on the tail of the tiger—it does not bite. Success.','上天下泽，履，君子以辩上下定民志。','Heaven above, lake below. The superior person discriminates between high and low.','如履虎尾，小心行事则无咎。以礼待人，谨慎前行，可化险为夷。','Treading carefully on the tiger\'s tail. Proceed with courtesy and caution to turn danger into safety.'],
+[11,'泰','Tài','Peace',0,7,5,'小往大来，吉亨。','The small departs, the great approaches. Good fortune and success.','天地交，泰，后以财成天地之道。','Heaven and earth unite in Peace. The ruler shapes the way of heaven and earth.','否极泰来，万象更新。天地通达，运势大开。诸事顺遂，宜大胆行动。','After hardship comes peace. Heaven and earth in harmony—fortune opens wide. All goes well, act boldly.'],
+[12,'否','Pǐ','Standstill',7,0,1,'否之匪人，不利君子贞。','Standstill. Evil people do not further the perseverance of the superior person.','天地不交，否，君子以俭德辟难。','Heaven and earth do not unite. The superior person avoids difficulties through restraint.','闭塞不通之象。小人当道，宜隐忍退让，韬光养晦，等待转机。','An image of stagnation and blockage. Withdraw, exercise restraint, and wait for the tide to turn.'],
+[13,'同人','Tóng Rén','Fellowship',7,5,4,'同人于野，亨，利涉大川。','Fellowship in the open. Success. It furthers to cross the great water.','天与火，同人，君子以类族辨物。','Heaven together with fire. The superior person organizes people and distinguishes things.','志同道合，众志成城。开诚布公的合作将带来成功。求同存异。','Like-minded people united. Open and honest cooperation brings success. Seek common ground while respecting differences.'],
+[14,'大有','Dà Yǒu','Great Possession',5,7,5,'元亨。','Supreme success.','火在天上，大有，君子以遏恶扬善。','Fire high in heaven. The superior person curbs evil and promotes good.','丰收大有之象。事业、财运全面兴旺。光明正大行事，扬善去恶。','Abundance and great harvest. Career and fortune flourish. Act with integrity—promote good, curb evil.'],
+[15,'谦','Qiān','Modesty',0,4,4,'亨，君子有终。','Success. The superior person carries things to completion.','地中有山，谦，君子以裒多益寡。','A mountain within the earth. The superior person reduces what is excessive and increases what is lacking.','谦谦君子，有终吉。越谦虚越有福报。低调行事反而收获更多。','The modest person is blessed. Humility brings greater reward than pride. Stay low-key to gain more.'],
+[16,'豫','Yù','Enthusiasm',1,0,3,'利建侯行师。','It is favorable to install helpers and to set armies marching.','雷出地奋，豫，先王以作乐崇德。','Thunder comes forth from the earth. The ancient kings made music to honor virtue.','豫悦顺动之象。行动之前先做准备，有备无患。顺势出击事半功倍。','Joy and harmonious movement. Prepare before acting. Strike when the momentum is right for maximum effect.'],
+[17,'随','Suí','Following',3,1,4,'元亨利贞，无咎。','Supreme success. Perseverance furthers. No blame.','泽中有雷，随，君子以向晦入宴息。','Thunder within the lake. The superior person rests and refreshes at nightfall.','随遇而安，顺其自然。灵活应对变化，不必强求。适时跟随正确的方向。','Go with the flow, adapt naturally. Be flexible with changes. Follow the right direction at the right time.'],
+[18,'蛊','Gǔ','Work on the Decayed',4,6,2,'元亨，利涉大川。先甲三日，后甲三日。','Supreme success. It furthers to cross the great water. Three days before and after the turning point.','山下有风，蛊，君子以振民育德。','Wind at the foot of the mountain. The superior person stirs up the people and nourishes virtue.','积弊已深，需要整治。虽困难也是转机。正视问题，着手改正，方能新生。','Decay has accumulated and needs repair. Difficulty is also opportunity. Face problems, make corrections, and renew.'],
+[19,'临','Lín','Approach',0,3,5,'元亨利贞，至于八月有凶。','Supreme success through perseverance. But in the eighth month there will be misfortune.','泽上有地，临，君子以教思无穷。','The earth above the lake. The superior person is inexhaustible in teaching and tolerance.','居高临下，大有可为。时机成熟，运势正旺，宜积极推进。但好运不会永续。','Great opportunity from a commanding position. Fortune is strong, push forward actively. But remember: good times don\'t last forever.'],
+[20,'观','Guān','Contemplation',6,0,3,'盥而不荐，有孚颙若。','Contemplation after the cleansing. Sincerity with dignity.','风行地上，观，先王以省方观民设教。','Wind blows over the earth. The ancient kings visited all regions to observe the people and give instruction.','观察之象，多看少动。审时度势，了解全局后再做决定。','An image of observation. Look more, act less. Assess the situation before deciding.'],
+[21,'噬嗑','Shì Kè','Biting Through',5,1,3,'亨，利用狱。','Success. It is favorable to administer justice.','雷电噬嗑，先王以明罚敕法。','Thunder and lightning. The ancient kings clarified penalties and enforced laws.','障碍必须清除方能亨通。果断处理问题，不留后患。正义必须伸张。','Obstacles must be removed for progress. Handle problems decisively. Justice must be served.'],
+[22,'贲','Bì','Grace',4,5,3,'亨，小利有攸往。','Success. In small matters it is favorable to undertake something.','山下有火，贲，君子以明庶政。','Fire at the foot of the mountain. The superior person brings clarity to all matters of governance.','文饰之美，内实外华。注重外在形象，但更要充实内在。不可华而不实。','Beauty and adornment. Attend to appearances, but substance matters more. Avoid being all show and no substance.'],
+[23,'剥','Bō','Splitting Apart',4,0,1,'不利有攸往。','It does not further to go anywhere.','山附于地，剥，上以厚下安宅。','The mountain rests on the earth. Those above ensure peace by enriching those below.','崩塌剥落之象。小人得势，不宜妄动。应固守根本，厚待身边人。','An image of decay and collapse. Unworthy forces prevail. Do not act rashly. Secure your foundation and care for those close to you.'],
+[24,'复','Fù','Return',0,1,4,'亨，出入无疾，朋来无咎。七日来复。','Success. Going out and coming in without error. Friends come without blame. Return after seven days.','雷在地中，复，先王以至日闭关。','Thunder within the earth. The ancient kings closed the passes at the solstice.','一阳复始，万象更新。经历低谷后触底反弹。新希望和机遇正在到来。','One yang returns—renewal begins. After hitting bottom, the rebound starts. New hope and opportunity arrive.'],
+[25,'无妄','Wú Wàng','Innocence',7,1,4,'元亨利贞。其匪正有眚，不利有攸往。','Supreme success through perseverance. If someone is not as they should be, there is misfortune.','天下雷行，物与无妄，先王以茂对时育万物。','Under heaven, thunder rolls. All things receive their true nature. The ancient kings nurtured all beings in accord with the seasons.','天真无妄，不妄为。以纯正真诚之心行事，脚踏实地，自有好运。','Act with innocence and sincerity. Do not force things. Those who are genuine and down-to-earth find good fortune.'],
+[26,'大畜','Dà Chù','Great Taming',4,7,5,'利贞，不家食吉，利涉大川。','Perseverance furthers. Not eating at home brings good fortune. It furthers to cross the great water.','天在山中，大畜，君子以多识前言往行，以畜其德。','Heaven within the mountain. The superior person acquaints himself with the sayings of antiquity to build up character.','大蓄大成之象。多年积累的实力即将带来丰厚收获。宜大胆行动。','Great accumulation, great achievement. Years of effort are about to pay off richly. Act boldly now.'],
+[27,'颐','Yí','Nourishment',4,1,3,'贞吉，观颐，自求口实。','Perseverance brings good fortune. Pay heed to the providing of nourishment and what a person seeks to fill their mouth with.','山下有雷，颐，君子以慎言语节饮食。','Thunder at the foot of the mountain. The superior person is careful in speech and temperate in eating and drinking.','颐养之道，自养养人。注意身心健康，慎重言行。修身为本。','The way of nourishment—nurture yourself and others. Attend to health, be careful with words. Self-cultivation is fundamental.'],
+[28,'大过','Dà Guò','Great Exceeding',3,6,2,'栋桡，利有攸往，亨。','The ridgepole sags. It furthers to have somewhere to go. Success.','泽灭木，大过，君子以独立不惧，遁世无闷。','The lake rises above the trees. The superior person stands alone without fear and retreats from the world without melancholy.','栋梁弯曲，压力过大。超出负荷时需及时调整。非常之时需非常之策。','The beam bends under excessive weight. When overloaded, adjust immediately. Extraordinary times require extraordinary measures.'],
+[29,'坎','Kǎn','The Abysmal',2,2,1,'习坎，有孚维心亨，行有尚。','If you are sincere, you have success in your heart, and whatever you do succeeds.','水洊至，习坎，君子以常德行习教事。','Water flows on and reaches the goal. The superior person walks in lasting virtue and carries on the business of teaching.','重重险阻，坎坷前行。虽然困难重重，保持信念终能度过难关。','Danger upon danger, a treacherous path. Though difficulties multiply, maintaining faith will see you through.'],
+[30,'离','Lí','The Clinging',5,5,4,'利贞亨，畜牝牛吉。','Perseverance furthers and brings success. Care of the cow brings good fortune.','明两作，离，大人以继明照于四方。','Brightness arises twice: fire. The great person perpetuates the brightness and illuminates the four quarters.','光明在上，前途光明。如日月之明，照亮前路。适合展示才华，追求理想。','Radiance above—a bright future. Like the sun and moon illuminating the path. Show your talents, pursue your ideals.'],
+[31,'咸','Xián','Influence',3,4,5,'亨利贞，取女吉。','Success through perseverance. To take a maiden to wife brings good fortune.','山上有泽，咸，君子以虚受人。','A lake on the mountain. The superior person receives others with openness.','感应之象，心有灵犀。天赐良缘，感情和人际运势大旺。真诚相交。','The image of mutual attraction and resonance. Heaven-sent connections. Love and relationships flourish. Be genuine.'],
+[32,'恒','Héng','Duration',1,6,4,'亨无咎利贞，利有攸往。','Success. No blame. Perseverance furthers. It furthers to have somewhere to go.','雷风恒，君子以立不易方。','Thunder and wind: Duration. The superior person stands firm and does not change direction.','持之以恒，必有所成。坚守正道，不为外界所动摇。终成正果。','Persist and you will succeed. Stand firm on the right path, unmoved by external forces. You will achieve your goal.'],
+[33,'遁','Dùn','Retreat',7,4,2,'亨，小利贞。','Success. In small matters, perseverance furthers.','天下有山，遁，君子以远小人，不恶而严。','Mountain under heaven. The superior person keeps the unworthy at a distance, not angrily but with reserve.','退避之象，以退为进。时机不对，暂且退让。蓄势以待来日。','Strategic retreat—withdraw to advance later. Timing is wrong. Pull back, conserve strength, wait for a better day.'],
+[34,'大壮','Dà Zhuàng','Great Power',1,7,4,'利贞。','Perseverance furthers.','雷在天上，大壮，君子以非礼弗履。','Thunder in heaven above. The superior person does not tread upon paths that are not in accord with established order.','力量强大之象。但大力须用于正道。勿逞强冒进，守正则吉。','An image of great power. But strength must serve righteousness. Do not be reckless—maintain integrity for good fortune.'],
+[35,'晋','Jìn','Progress',5,0,4,'康侯用锡马蕃庶，昼日三接。','The powerful prince is honored with horses in large numbers. In a single day he is granted audience three times.','明出地上，晋，君子以自昭明德。','The sun rises over the earth. The superior person brightens his bright virtue.','日出地上，光明进展。事业上升期，才华得到认可。抓住机会展示自己。','The sun rises over the earth—progress and advancement. Your career ascends, talents are recognized. Seize opportunities.'],
+[36,'明夷','Míng Yí','Darkening of Light',0,5,1,'利艰贞。','Perseverance in adversity furthers.','明入地中，明夷，君子以莅众用晦而明。','The light has sunk into the earth. The superior person veils his light, yet still shines.','光明隐入地中，处于困境。韬光养晦，保护自己。黎明前最黑暗。','Light sinks below the earth—a time of darkness. Conceal your brilliance, protect yourself. Darkest before dawn.'],
+[37,'家人','Jiā Rén','The Family',6,5,4,'利女贞。','The perseverance of the woman furthers.','风自火出，家人，君子以言有物而行有恒。','Wind from fire. The superior person\'s words have substance and conduct has consistency.','家庭和睦之象。注重家庭关系和内部管理。言行一致，以身作则。','Harmony in the family. Attend to relationships and internal management. Let words match deeds, lead by example.'],
+[38,'睽','Kuí','Opposition',5,3,2,'小事吉。','In small matters, good fortune.','上火下泽，睽，君子以同而异。','Fire above, lake below. The superior person maintains individuality within unity.','对立分歧之象。意见不合时，在小事上仍可合作。求同存异。','An image of opposition and divergence. When opinions clash, cooperate on small matters. Find unity in diversity.'],
+[39,'蹇','Jiǎn','Obstruction',2,4,1,'利西南，不利东北，利见大人，贞吉。','The southwest furthers. The northeast does not. It helps to see the great person.','山上有水，蹇，君子以反身修德。','Water on the mountain. The superior person turns inward to improve character.','前方险阻重重，寸步难行。此时应反省自身，改进不足，寻求帮助。','Great obstacles ahead, barely able to advance. Reflect on yourself, improve your shortcomings, seek help from the wise.'],
+[40,'解','Xiè','Deliverance',1,2,4,'利西南，无所往，其来复吉。','The southwest furthers. If there is nowhere to go, return brings good fortune.','雷雨作，解，君子以赦过宥罪。','Thunder and rain: Deliverance. The superior person pardons mistakes and forgives misdeeds.','危机解除，困境化解。雨过天晴，宽以待人。迅速行动解决遗留问题。','The crisis is resolved, difficulties melt away. After rain comes sunshine. Be forgiving. Act quickly to clear remaining issues.'],
+[41,'损','Sǔn','Decrease',4,3,2,'有孚，元吉无咎，可贞，利有攸往。','Sincerity brings supreme good fortune, no blame. Perseverance is possible.','山下有泽，损，君子以惩忿窒欲。','Lake at the foot of the mountain. The superior person controls anger and restrains desires.','减损之象，先损后益。减少浪费和执着，轻装上阵。真诚的牺牲终有回报。','An image of decrease. Lose first to gain later. Reduce waste and attachment. Sincere sacrifice will be rewarded.'],
+[42,'益','Yì','Increase',6,1,5,'利有攸往，利涉大川。','It furthers to undertake something. It furthers to cross the great water.','风雷益，君子以见善则迁，有过则改。','Wind and thunder: Increase. The superior person moves toward the good and corrects faults.','增益之象。机遇到来，利于行动。见善就学，有过即改。天助自助者。','An image of increase and gain. Opportunity arrives—act now. Learn from good examples, correct your faults. Heaven helps the self-reliant.'],
+[43,'夬','Guài','Breakthrough',3,7,4,'扬于王庭，孚号有厉。','One must resolutely make the matter known at the court. Truthful call, danger.','泽上于天，夬，君子以施禄及下，居德则忌。','Lake risen up to heaven. The superior person bestows blessings downward, residing in virtue avoids complacency.','决断之象。邪恶必须果断清除。公开正义立场，但也要防备反扑。','Breakthrough and resolution. Evil must be resolutely removed. Declare your righteous position, but guard against backlash.'],
+[44,'姤','Gòu','Coming to Meet',7,6,2,'女壮，勿用取女。','The maiden is powerful. Do not marry such a maiden.','天下有风，姤，后以施命诰四方。','Under heaven, wind blows. The ruler issues commands to the four quarters.','不期而遇之象。诱惑出现，需谨慎。不可被表面吸引而忽视本质。','An unexpected encounter. Temptation appears—be cautious. Do not be seduced by appearances while ignoring substance.'],
+[45,'萃','Cuì','Gathering',3,0,3,'亨，王假有庙，利见大人，亨利贞。','Success. The king approaches his temple. It furthers to see the great person.','泽上于地，萃，君子以除戎器，戒不虞。','Lake above the earth. The superior person renews weapons and guards against the unexpected.','聚集之象。众人汇集，力量聚合。但大聚集也需防范混乱。做好准备。','Gathering together. People and forces converge. But large assemblies also risk disorder. Be prepared.'],
+[46,'升','Shēng','Pushing Upward',0,6,4,'元亨，用见大人，勿恤，南征吉。','Supreme success. One must see the great person. Fear not. Departure toward the south brings good fortune.','地中生木，升，君子以顺德积小以高大。','Within the earth, wood grows upward. The superior person builds up small things to become great.','上升之象，步步高升。如树木扎根生长。循序渐进，脚踏实地即可成功。','The image of ascending. Like a tree growing from roots. Progress step by step, stay grounded, and you will succeed.'],
+[47,'困','Kùn','Oppression',3,2,1,'亨，贞大人吉，无咎，有言不信。','Success through perseverance for the great person. No blame. Words are not believed.','泽无水，困，君子以致命遂志。','Lake without water. The superior person stakes his life on following his will.','困顿之象。资源匮乏，处境艰难。但内心坚定的人终将突围。言语无用，需行动。','An image of oppression—resources scarce, situation dire. But the resolute will break through. Words are useless; act.'],
+[48,'井','Jǐng','The Well',2,6,3,'改邑不改井，无丧无得。','The town may be changed, but the well cannot. It neither decreases nor increases.','木上有水，井，君子以劳民劝相。','Water over wood: the Well. The superior person encourages the people and exhorts them to help one another.','井水不竭之象。基础扎实，本源不变。应关注内在修养，服务社会。','The inexhaustible well. Solid foundations remain unchanged. Focus on inner cultivation and serving the community.'],
+[49,'革','Gé','Revolution',3,5,3,'巳日乃孚，元亨利贞，悔亡。','When the proper time arrives, you will be believed. Supreme success through perseverance. Remorse disappears.','泽中有火，革，君子以治历明时。','Fire in the lake: Revolution. The superior person orders the calendar and clarifies the seasons.','变革之象。旧秩序需要改变。时机成熟后大胆革新，但要深思熟虑。','Revolution and transformation. The old order must change. When the time is ripe, innovate boldly—but think carefully first.'],
+[50,'鼎','Dǐng','The Cauldron',5,6,5,'元吉亨。','Supreme good fortune and success.','木上有火，鼎，君子以正位凝命。','Fire over wood: the Cauldron. The superior person consolidates destiny by making his position correct.','鼎新之象，大吉大利。转化提升，文化繁荣。适合开创新事业，成果丰硕。','The sacred cauldron—great fortune. Transformation and refinement. Cultural flourishing. Ideal for new ventures with rich results.'],
+[51,'震','Zhèn','The Arousing',1,1,3,'亨，震来虩虩，笑言哑哑。','Success. Shock comes—oh, oh! Laughing words—ha, ha!','洊雷震，君子以恐惧修省。','Thunder repeated. The superior person trembles with fear and sets his life in order.','震惊之象。突如其来的震动。初时惊恐，但能带来警醒和成长。','The shock of thunder. A sudden jolt. Initial alarm, but it brings awakening and growth.'],
+[52,'艮','Gèn','Keeping Still',4,4,3,'艮其背，不获其身，行其庭不见其人，无咎。','Keeping still the back, one does not feel the body. Walking in the courtyard, one does not see the people. No blame.','兼山艮，君子以思不出其位。','Mountains standing close together. The superior person does not permit thoughts to go beyond the situation.','止而不动之象。适当的时候停下来，沉思冥想。知止而后有定。','An image of stillness. Know when to stop and meditate. When you know where to stop, stability follows.'],
+[53,'渐','Jiàn','Development',6,4,4,'女归吉，利贞。','The maiden is given in marriage. Good fortune. Perseverance furthers.','山上有木，渐，君子以居贤德善俗。','On the mountain, a tree grows. The superior person abides in dignity and virtue to improve the mores.','渐进之象。循序渐进，稳步发展。如树木生长，不急不躁自然成材。','Gradual progress. Advance steadily, develop step by step. Like a tree growing—patient and unhurried, it naturally matures.'],
+[54,'归妹','Guī Mèi','The Marrying Maiden',1,3,2,'征凶，无攸利。','Undertakings bring misfortune. Nothing that would further.','泽上有雷，归妹，君子以永终知敝。','Thunder over the lake. The superior person understands the transitory in light of the eternal.','不利之象。行事不当会带来困境。不宜冲动行事，需认清现实。','An unfavorable image. Improper action leads to difficulty. Do not act impulsively—face reality clearly.'],
+[55,'丰','Fēng','Abundance',1,5,4,'亨，王假之，勿忧，宜日中。','Success. The king attains abundance. Be not sad; be like the sun at midday.','雷电皆至，丰，君子以折狱致刑。','Both thunder and lightning come. The superior person decides lawsuits and carries out punishments.','丰盛之象，如日中天。事业高峰期，但盛极必衰。抓住当下，珍惜丰收。','Abundance, like the sun at zenith. The peak of achievement—but fullness must decline. Seize the moment, cherish prosperity.'],
+[56,'旅','Lǚ','The Wanderer',5,4,2,'小亨，旅贞吉。','Success in small matters. Perseverance of the traveler brings good fortune.','山上有火，旅，君子以明慎用刑而不留狱。','Fire on the mountain. The superior person is clear-minded and cautious in imposing penalties.','旅途之象。漂泊不定，暂时无所依。保持谦逊谨慎，不宜久留一处。','The wanderer\'s journey. Unsettled, temporarily without anchor. Stay humble and cautious; do not linger too long in one place.'],
+[57,'巽','Xùn','The Gentle',6,6,3,'小亨，利有攸往，利见大人。','Success in small matters. It furthers to have somewhere to go. It furthers to see the great person.','随风巽，君子以申命行事。','Winds following one upon the other. The superior person reaffirms his orders and carries out affairs.','柔顺渗透之象。以柔克刚，潜移默化。坚持不懈的温和影响终将成功。','Gentle penetration like the wind. Overcome through softness; influence through persistence. Sustained gentle effort succeeds.'],
+[58,'兑','Duì','The Joyous',3,3,4,'亨利贞。','Success through perseverance.','丽泽兑，君子以朋友讲习。','Lakes resting one on the other. The superior person discusses and practices with friends.','欢悦和谐之象。真诚的喜悦感染他人。分享与交流带来更大的收获。','Joy and harmony. Sincere happiness is contagious. Sharing and exchange bring greater rewards.'],
+[59,'涣','Huàn','Dispersion',6,2,3,'亨，王假有庙，利涉大川，利贞。','Success. The king approaches his temple. It furthers to cross the great water. Perseverance furthers.','风行水上，涣，先王以享于帝立庙。','Wind blowing over water. The ancient kings made offerings to God and established temples.','涣散之象。分散的力量需要重新凝聚。通过共同信仰和目标团结人心。','Dispersion—scattered forces need reuniting. Bring people together through shared faith and common purpose.'],
+[60,'节','Jié','Limitation',2,3,3,'亨，苦节不可贞。','Success. But bitter limitation must not be persevered in.','泽上有水，节，君子以制数度议德行。','Water above the lake: Limitation. The superior person creates measures and examines ethical conduct.','节制之象。适度节制是美德，但过度限制则有害。把握分寸。','An image of limitation. Moderate restraint is virtuous, but excessive restriction is harmful. Find the right measure.'],
+[61,'中孚','Zhōng Fú','Inner Truth',6,3,4,'豚鱼吉，利涉大川，利贞。','Pigs and fishes. Good fortune. It furthers to cross the great water. Perseverance furthers.','泽上有风，中孚，君子以议狱缓死。','Wind over the lake. The superior person discusses criminal cases to delay executions.','内心诚信之象。以真诚感化他人，即使是最微小的善意也能产生影响。','Inner truth and sincerity. Touch others with genuine feeling—even the smallest goodwill can have great impact.'],
+[62,'小过','Xiǎo Guò','Small Exceeding',1,4,2,'亨利贞，可小事不可大事。飞鸟遗之音。','Success through perseverance. Small things may be done; great things should not be done. The flying bird brings the message.','山上有雷，小过，君子以行过乎恭，丧过乎哀，用过乎俭。','Thunder on the mountain. The superior person exceeds in reverence, sorrow, and frugality.','小有过越之象。小事可为大事不宜。低飞安全，高飞危险。谦逊守分。','A small excess. Handle small matters, avoid grand ambitions. Fly low for safety. Be modest and know your place.'],
+[63,'既济','Jì Jì','After Completion',2,5,3,'亨小，利贞，初吉终乱。','Success in small matters. Perseverance furthers. Good fortune at the beginning, disorder at the end.','水在火上，既济，君子以思患而预防之。','Water above fire. The superior person thinks of misfortune and arms himself against it in advance.','事已成就之象。大功告成，但勿松懈。盛极必衰，居安思危，防微杜渐。','Completion achieved. The work is done, but do not relax. After fullness comes decline. Stay vigilant, prevent small problems from growing.'],
+[64,'未济','Wèi Jì','Before Completion',5,2,2,'亨，小狐汔济，濡其尾，无攸利。','Success. But the little fox, after nearly completing the crossing, gets his tail wet. Nothing furthers.','火在水上，未济，君子以慎辨物居方。','Fire above water. The superior person is careful to distinguish things and give each its proper place.','未完成之象。尚未成功，但充满可能。谨慎行事，辨明方向，终将到达彼岸。','Not yet completed—but full of possibility. Proceed carefully, discern the right direction, and you will eventually reach the other shore.']
+];
+
+const HEX={};
+RAW.forEach(r=>{HEX[r[0]]={n:r[0],c:r[1],p:r[2],e:r[3],u:r[4],l:r[5],lv:r[6],jc:r[7],je:r[8],ic:r[9],ie:r[10],dc:r[11],de:r[12]};});
+const FORTUNE=[null,{c:'凶',e:'Challenging',cl:'#e05555'},{c:'小凶',e:'Caution',cl:'#cc8855'},{c:'中平',e:'Neutral',cl:'#aaaaaa'},{c:'吉',e:'Auspicious',cl:'#88cc88'},{c:'大吉',e:'Great Fortune',cl:'#f0d080'}];
+
+function hexLines(h){return[...TRI_LINES[h.l],...TRI_LINES[h.u]];}
+function hexSym(n){return String.fromCodePoint(0x4DBF+n);}
+function lookupHex(lines){
+  const lb=lines[0]+lines[1]*2+lines[2]*4;
+  const ub=lines[3]+lines[4]*2+lines[5]*4;
+  return LOOKUP[lb][ub];
+}
+
+/* ===== STATE ===== */
+let phase='question';
+let question='';
+let tosses=[];
+let tossCount=0;
+let tossing=false;
+
+/* ===== DOM ===== */
+const qInput=document.getElementById('qInput');
+const beginBtn=document.getElementById('beginBtn');
+const tossSec=document.getElementById('tossSec');
+const tossSep=document.getElementById('tossSep');
+const tossGrid=document.getElementById('tossGrid');
+const tossBtn=document.getElementById('tossBtn');
+const hexBuild=document.getElementById('hexBuild');
+const viewBtn=document.getElementById('viewBtn');
+const resultSec=document.getElementById('resultSec');
+const resultSep=document.getElementById('resultSep');
+const qDisplay=document.getElementById('qDisplay');
+const hexCardsArea=document.getElementById('hexCardsArea');
+const detailArea=document.getElementById('detailArea');
+const againBtn=document.getElementById('againBtn');
+
+/* ===== BUILD UI ===== */
+function initTossUI(){
+  tossGrid.innerHTML='';hexBuild.innerHTML='';
+  for(let i=0;i<6;i++){
+    const div=document.createElement('div');
+    div.className='toss-round'+(i===0?' active':'');
+    div.id='round'+i;
+    div.innerHTML=`<div class="round-num">第${['一','二','三','四','五','六'][i]}爻<span>Line ${i+1}</span></div><div class="coins" id="coins${i}"><div class="coin coin-placeholder">?</div><div class="coin coin-placeholder">?</div><div class="coin coin-placeholder">?</div></div><div class="round-result" id="res${i}">—</div>`;
+    tossGrid.appendChild(div);
+  }
+  for(let i=5;i>=0;i--){
+    const line=document.createElement('div');
+    line.className='hex-build-line empty';line.id='bl'+i;
+    hexBuild.appendChild(line);
+  }
+}
+
+/* ===== COIN TOSS ===== */
+function doToss(){
+  if(tossing||tossCount>=6)return;
+  tossing=true;tossBtn.disabled=true;
+  const idx=tossCount;
+  const coins=[];
+  for(let i=0;i<3;i++)coins.push(Math.random()<0.5?3:2);
+  const sum=coins.reduce((a,b)=>a+b,0);
+  const coinsEl=document.getElementById('coins'+idx);
+  const coinDivs=coinsEl.querySelectorAll('.coin');
+  coinDivs.forEach((c,i)=>{c.className='coin coin-placeholder tossing';c.textContent='';});
+  setTimeout(()=>{
+    coinDivs.forEach((c,i)=>{
+      const isYang=coins[i]===3;
+      c.className='coin '+(isYang?'coin-yang':'coin-yin');
+      c.textContent=isYang?'正':'反';
+    });
+    let lineType,lineClass,lineLabel;
+    if(sum===6){lineType='old-yin';lineClass='line-change';lineLabel='⚋✕ 老阴 Old Yin';}
+    else if(sum===7){lineType='young-yang';lineClass='line-yang';lineLabel='⚊ 少阳 Young Yang';}
+    else if(sum===8){lineType='young-yin';lineClass='line-yin';lineLabel='⚋ 少阴 Young Yin';}
+    else{lineType='old-yang';lineClass='line-change';lineLabel='⚊○ 老阳 Old Yang';}
+    document.getElementById('res'+idx).innerHTML=`<span class="${lineClass}">${sum} → ${lineLabel}</span>`;
+    tosses.push({coins,sum,lineType});
+    const bl=document.getElementById('bl'+idx);
+    const isYangLine=sum===7||sum===9;
+    const isChanging=sum===6||sum===9;
+    bl.className='hex-build-line '+(isYangLine?'yang':'yin')+(isChanging?' changing':'');
+    tossCount++;
+    document.getElementById('round'+idx).classList.remove('active');
+    document.getElementById('round'+idx).classList.add('done');
+    if(tossCount<6){
+      document.getElementById('round'+tossCount).classList.add('active');
+      tossBtn.disabled=false;
+    }else{
+      viewBtn.style.display='block';
+    }
+    tossing=false;
+    dbgRefresh();
+  },950);
+}
+
+/* ===== COMPUTE READING ===== */
+function computeReading(){
+  const primaryLines=tosses.map(t=>(t.sum===7||t.sum===9)?1:0);
+  const changingIndices=[];
+  tosses.forEach((t,i)=>{if(t.sum===6||t.sum===9)changingIndices.push(i);});
+  const changedLines=primaryLines.map((l,i)=>{
+    if(tosses[i].sum===9)return 0;
+    if(tosses[i].sum===6)return 1;
+    return l;
+  });
+  const pNum=lookupHex(primaryLines);
+  const primary=HEX[pNum];
+  let changed=null,cNum=null;
+  if(changingIndices.length>0){
+    cNum=lookupHex(changedLines);
+    changed=HEX[cNum];
+  }
+  return{primary,changed,primaryLines,changedLines,changingIndices,pNum,cNum};
+}
+
+/* ===== RENDER RESULTS ===== */
+function renderResults(){
+  const r=computeReading();
+  qDisplay.textContent=question?`「${question}」`:'';
+  let cardsHTML='';
+  const hasChanged=r.changed!==null;
+  cardsHTML+=renderHexCard(r.primary,r.primaryLines,r.changingIndices,'本卦 Primary','primary');
+  if(hasChanged){
+    cardsHTML+=renderHexCard(r.changed,r.changedLines,[],'变卦 Changed','');
+  }
+  hexCardsArea.innerHTML=`<div class="hex-cards${hasChanged?'':' single'}">${cardsHTML}</div>`;
+  let detailHTML='';
+  detailHTML+=renderDetail('卦辞 · Judgment',r.primary.jc,r.primary.je);
+  detailHTML+=renderDetail('象辞 · Image',r.primary.ic,r.primary.ie);
+  detailHTML+=renderDetail('解读 · Interpretation',r.primary.dc,r.primary.de);
+  if(r.changingIndices.length>0){
+    let clHTML='<div class="detail-block"><h3>变爻 · Changing Lines<span class="en" style="display:inline;font-size:.6em;margin-left:8px">'+r.changingIndices.length+' changing line(s)</span></h3>';
+    r.changingIndices.forEach(i=>{
+      const t=tosses[i];const isOldYang=t.sum===9;
+      clHTML+=`<div class="change-line-item"><div class="line-num">第${i+1}爻<br><span style="font-size:10px;color:rgba(212,168,83,.3)">Line ${i+1}</span></div><div class="line-desc">${isOldYang?'阳极生阴：刚健之力正在转化。提醒在巅峰也要保持谦逊。<br><em>Yang transforms to Yin: strong energy is shifting. Stay humble even at your peak.</em>':'阴极生阳：柔顺之中孕育着新生力量。困境将迎来转机。<br><em>Yin transforms to Yang: within softness, new strength is born. Hardship yields to breakthrough.</em>'}</div></div>`;
+    });
+    clHTML+='</div>';detailHTML+=clHTML;
+    if(r.changed){
+      detailHTML+=`<h3 style="font-size:20px;color:#d4a853;letter-spacing:3px;margin:30px 0 16px;text-align:center">变卦解读 · Changed Hexagram Reading</h3>`;
+      detailHTML+=renderDetail('卦辞 · Judgment',r.changed.jc,r.changed.je);
+      detailHTML+=renderDetail('解读 · Interpretation',r.changed.dc,r.changed.de);
+    }
+  }
+  detailArea.innerHTML=detailHTML;
+  resultSep.style.display='block';resultSec.style.display='block';
+  setTimeout(()=>document.getElementById('resultSec').scrollIntoView({behavior:'smooth'}),100);
+  phase='result';dbgRefresh();
+}
+
+function renderHexCard(h,lines,changingIdx,label,cls){
+  const f=FORTUNE[h.lv];const sym=hexSym(h.n);
+  const uT=TRI[h.u],lT=TRI[h.l];
+  let linesHTML='<div class="hex-lines-visual">';
+  for(let i=5;i>=0;i--){
+    const isY=lines[i]===1;
+    const isC=changingIdx.includes(i);
+    linesHTML+=`<div class="hl ${isY?(isC?'yc':'y'):(isC?'nc':'n')}"></div>`;
+  }
+  linesHTML+='</div>';
+  return`<div class="hex-card ${cls}"><div class="card-label">${label}</div><div class="hex-sym">${sym}</div><div class="hex-name">${h.c}</div><div class="hex-pinyin">${h.p}</div><div class="hex-en">${h.e}</div><div class="fortune-badge" style="background:${f.cl}18;color:${f.cl};border:1px solid ${f.cl}44">${f.c} · ${f.e}</div>${linesHTML}<div class="tri-info">${uT.s} ${uT.c}(${uT.e}) / ${lT.s} ${lT.c}(${lT.e})</div><div class="tri-info">${uT.n}上${lT.n}下 · ${uT.e} above ${lT.e}</div></div>`;
+}
+function renderDetail(title,zh,en){
+  return`<div class="detail-block"><h3>${title}</h3><div class="zh-text">${zh}</div><div class="en-text">${en}</div></div>`;
+}
+
+/* ===== EVENTS ===== */
+beginBtn.addEventListener('click',()=>{
+  question=qInput.value.trim();
+  phase='tossing';tosses=[];tossCount=0;tossing=false;
+  tossSep.style.display='block';tossSec.style.display='block';
+  resultSep.style.display='none';resultSec.style.display='none';
+  viewBtn.style.display='none';
+  initTossUI();tossBtn.disabled=false;
+  setTimeout(()=>tossSec.scrollIntoView({behavior:'smooth'}),100);
+  dbgRefresh();
+});
+tossBtn.addEventListener('click',doToss);
+viewBtn.addEventListener('click',renderResults);
+againBtn.addEventListener('click',()=>{
+  phase='question';tosses=[];tossCount=0;
+  tossSep.style.display='none';tossSec.style.display='none';
+  resultSep.style.display='none';resultSec.style.display='none';
+  qInput.value='';qInput.focus();
+  window.scrollTo({top:0,behavior:'smooth'});
+  dbgRefresh();
+});
+
+/* ===== DEBUG ===== */
+function dbgRefresh(){
+  if(dbgP.classList.contains('hidden'))return;
+  document.getElementById('d_ph').textContent=phase;
+  document.getElementById('d_tc').textContent=tossCount+'/6';
+  document.getElementById('d_ln').textContent=tosses.map(t=>t.sum).join(',');
+  if(tossCount===6){
+    const r=computeReading();
+    document.getElementById('d_pr').textContent=r.primary.c+' #'+r.pNum;
+    document.getElementById('d_ch').textContent=r.changed?r.changed.c+' #'+r.cNum:'无';
+    document.getElementById('d_cl').textContent=r.changingIndices.length?r.changingIndices.map(i=>i+1).join(','):'无';
+  }else{
+    document.getElementById('d_pr').textContent='--';
+    document.getElementById('d_ch').textContent='--';
+    document.getElementById('d_cl').textContent='--';
+  }
+}
+</script>
+</body>
+</html>
